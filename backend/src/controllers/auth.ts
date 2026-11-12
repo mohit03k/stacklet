@@ -74,6 +74,16 @@ export const getAllUsers = async (req: Request, res: Response) => {
 }
 
 // Public user profile
+export const getMe = async (req: Request, res: Response) => {
+  try {
+    const account = await user.findById(req.userid).select("name email phone emailVerified phoneVerified preferredLanguage");
+    if (!account) return res.status(404).json({ message: "User not found" });
+    res.status(200).json({ data: account });
+  } catch {
+    res.status(500).json({ message: "Could not load account" });
+  }
+};
+
 export const getUser = async (req: Request, res: Response) => {
   const { id } = req.params;
   if (typeof id !== "string" || !mongoose.Types.ObjectId.isValid(id)) {

@@ -3,6 +3,7 @@
 import { CalendarDays } from "lucide-react";
 import { use, useEffect, useRef, useState } from "react";
 import axiosInstance from "@/lib/axiosinstance";
+import EmailVerification from "@/components/EmailVerification";
 import { useAuth } from "@/lib/AuthContext";
 
 interface User {
@@ -111,6 +112,8 @@ export default function UserPage({ params }: { params: Promise<{ id: string }> }
           </div>
         </section>
       </div>
+
+      {loggedInUser?._id === user._id && <EmailVerification key={user._id} />}
 
       <dialog ref={dialog} onCancel={(event) => { if (saving) event.preventDefault(); }} className="m-auto max-h-[90vh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-lg border border-gray-200 bg-white p-6 text-gray-800 shadow-lg backdrop:bg-black/40">
         <h2 className="mb-5 text-xl">Edit profile</h2>
