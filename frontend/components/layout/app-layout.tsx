@@ -11,6 +11,7 @@ export default function AppLayout({
 }) {
   const pathname = usePathname();
   if (pathname === "/auth") return <>{children}</>;
+  if (pathname === "/forgot-password") return <>{children}</>;
   if (pathname === "/signup") return <>{children}</>;
 
   return (

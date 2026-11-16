@@ -12,13 +12,13 @@ export function otpDeliveryConfigured(channel: Channel) {
   return Boolean(process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN && process.env.TWILIO_FROM_NUMBER);
 }
 
-export async function sendOtp(channel: Channel, target: string, code: string) {
+export async function sendOtp(channel: Channel, target: string, code: string, purpose = "verification") {
   if (consoleMode()) { // if dev mode just the log the otp 
     console.log(`[Development OTP] ${channel}: ${code}`);
     return;
   }
 
-  const message = `Your Stacklet verification code is ${code}. It expires in 5 minutes.`;
+  const message = `Your Stacklet ${purpose} code is ${code}. It expires in 5 minutes.`;
   let response;
   if (channel === "email") {
     response = await fetch("https://api.brevo.com/v3/smtp/email", {
@@ -26,7 +26,7 @@ export async function sendOtp(channel: Channel, target: string, code: string) {
       headers: { "Content-Type": "application/json", "api-key": process.env.BREVO_API_KEY! },
       body: JSON.stringify({
         sender: { name: "Stacklet", email: process.env.OTP_FROM_EMAIL },
-        to: [{ email: target }], subject: "Verify your Stacklet email", textContent: message,
+        to: [{ email: target }], subject: purpose === "password-reset" ? "Reset your Stacklet password" : "Verify your Stacklet email", textContent: message,
       }),
       signal: AbortSignal.timeout(15000),
     });

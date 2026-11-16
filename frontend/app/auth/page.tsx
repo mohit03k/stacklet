@@ -98,7 +98,7 @@ export default function AuthPage() {
         </form>
 
         <div className="mt-3 space-y-3 text-center">
-          <button type="button" className="text-[#39739D] hover:underline">Forgot your password?</button>
+          <Link href="/forgot-password" className="text-[#39739D] hover:underline">Forgot your password?</Link>
           <p>
             Don&apos;t have an account? <button type="button"
               onClick={() => {

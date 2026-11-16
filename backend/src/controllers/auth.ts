@@ -21,7 +21,7 @@ export const Signup = async (req: Request, res: Response) => {
     const hashedpassword = await bcrypt.hash(password, 12)
     const newuser = await user.create({ name, email, password: hashedpassword })
     // signing the jwt
-    const token = jwt.sign({ email: newuser.email, id: newuser._id }, process.env.JWT_SECRET!, { expiresIn: "1h" });
+    const token = jwt.sign({ email: newuser.email, id: newuser._id, tokenVersion: newuser.tokenVersion ?? 0 }, process.env.JWT_SECRET!, { expiresIn: "1h" });
 
     const { password: _password, ...profile } = newuser.toObject();
     res.status(200).json({ data: profile, token });
@@ -50,7 +50,7 @@ export const Login = async (req: Request, res: Response) => {
 
     // if correct password sign the jwt and return
     const token = jwt.sign(
-      { email: exisitinguser.email, id: exisitinguser._id },
+      { email: exisitinguser.email, id: exisitinguser._id, tokenVersion: exisitinguser.tokenVersion ?? 0 },
       process.env.JWT_SECRET!,
       { expiresIn: "1h" }
     );

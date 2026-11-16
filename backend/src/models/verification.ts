@@ -15,5 +15,8 @@ const verificationSchema = new mongoose.Schema({
 });
 
 verificationSchema.index({ userId: 1, channel: 1, purpose: 1 }, { unique: true });
+verificationSchema.index({ userId: 1, purpose: 1 }, {
+  unique: true, partialFilterExpression: { purpose: "reset-password" },
+});
 // Keep expired records: their counters still enforce resend and daily limits.
 export default mongoose.model("verification", verificationSchema);
