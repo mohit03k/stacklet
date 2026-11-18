@@ -21,10 +21,11 @@ export default function UserPage({ params }: { params: Promise<{ id: string }> }
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const dialog = useRef<HTMLDialogElement>(null);
-  const [form, setForm] = useState({ name: "", about: "", tags: [] as string[] });
+  const [form, setForm] = useState({ name: "", about: "", tags: [] as string[], phone: "" });
   const [tag, setTag] = useState("");
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
+  const [profileVersion, setProfileVersion] = useState(0);
 
   function addTag() {
     const value = tag.trim();
@@ -78,8 +79,15 @@ export default function UserPage({ params }: { params: Promise<{ id: string }> }
             )}
           </div>
         </div>
-        {loggedInUser?._id === user._id && <button type="button" onClick={() => {
-          setForm({ name: user.name, about: user.about ?? "", tags: user.tags ?? [] });
+        {loggedInUser?._id === user._id && <button type="button" onClick={async () => {
+          try {
+            const res = await axiosInstance.get<{ data: { phone?: string } }>("/user/me");
+            setForm({ name: user.name, about: user.about ?? "", tags: user.tags ?? [], phone: res.data.data.phone ?? "" });
+          } catch {
+            setSaveError("Could not load your account. Close and try again.");
+            dialog.current?.showModal();
+            return;
+          }
           setTag("");
           setSaveError("");
           dialog.current?.showModal();
@@ -113,7 +121,7 @@ export default function UserPage({ params }: { params: Promise<{ id: string }> }
         </section>
       </div>
 
-      {loggedInUser?._id === user._id && <EmailVerification key={user._id} />}
+      {loggedInUser?._id === user._id && <div key={`${user._id}-${profileVersion}`}><EmailVerification /><EmailVerification channel="phone" /></div>}
 
       <dialog ref={dialog} onCancel={(event) => { if (saving) event.preventDefault(); }} className="m-auto max-h-[90vh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-lg border border-gray-200 bg-white p-6 text-gray-800 shadow-lg backdrop:bg-black/40">
         <h2 className="mb-5 text-xl">Edit profile</h2>
@@ -127,9 +135,10 @@ export default function UserPage({ params }: { params: Promise<{ id: string }> }
               editForm: { ...form, name: form.name.trim() },
             });
             setUser(res.data.data);
+            setProfileVersion((version) => version + 1);
             dialog.current?.close();
-          } catch {
-            setSaveError("Could not save profile. Please try again.");
+          } catch (error) {
+            setSaveError((error as { response?: { data?: { message?: string } } })?.response?.data?.message || "Could not save profile. Please try again.");
           } finally {
             setSaving(false);
           }
@@ -137,6 +146,11 @@ export default function UserPage({ params }: { params: Promise<{ id: string }> }
           <div>
             <label htmlFor="display-name" className="mb-2 block text-sm">Display name</label>
             <input id="display-name" required value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} className="w-full rounded border border-gray-300 p-2 text-sm" />
+          </div>
+          <div>
+            <label htmlFor="profile-phone" className="mb-2 block text-sm">Phone number (private)</label>
+            <input id="profile-phone" type="tel" value={form.phone} onChange={(event) => setForm({ ...form, phone: event.target.value })} placeholder="+919876543210" pattern="\+[1-9][0-9]{7,14}" className="w-full rounded border border-gray-300 p-2 text-sm" />
+            <p className="mt-1 text-xs text-gray-500">Include country code. Changing it requires verification again.</p>
           </div>
           <div>
             <label htmlFor="about-me" className="mb-2 block text-sm">About me</label>

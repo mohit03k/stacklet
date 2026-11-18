@@ -103,7 +103,10 @@ export const getUser = async (req: Request, res: Response) => {
 export const updateprofile = async (req: Request, res: Response) => {
   const { id: _id } = req.params;
   if (_id !== req.userid) return res.status(403).json({ message: "You can only edit your own profile" });
-  const { name, about, tags } = req.body?.editForm ?? {};
+  const { name, about, tags, phone } = req.body?.editForm ?? {};
+  if (phone !== undefined && (typeof phone !== "string" || (phone.trim() && !/^\+[1-9]\d{7,14}$/.test(phone.trim())))) {
+    return res.status(400).json({ message: "Enter a phone number with country code, e.g. +919876543210" });
+  }
   if (typeof name !== "string" || !name.trim() || (about !== undefined && typeof about !== "string") || (tags !== undefined && (!Array.isArray(tags) || !tags.every((tag) => typeof tag === "string")))) {
     return res.status(400).json({ message: "Invalid profile fields" });
   }
@@ -116,13 +119,18 @@ export const updateprofile = async (req: Request, res: Response) => {
     return res.status(400).json({ message: "User unavailable" });
   }
   try {
-    // else find the user
-    const updateprofile = await user.findByIdAndUpdate(
-      _id,
-      { $set: { name: name, about: about, tags: tags } },
+    const account = await user.findById(_id);
+    if (!account) return res.status(404).json({ message: "User not found" });
+    const fields = {
+      name: name.trim(), about, tags,
+      ...(phone !== undefined ? { phone: phone.trim(), phoneVerified: phone.trim() === (account.phone ?? "") ? account.phoneVerified : false } : {}),
+    };
+    const updateprofile = await user.findOneAndUpdate(
+      { _id, phone: account.phone ?? null },
+      { $set: fields },
       { new: true }
     ).select("name about tags joinDate");
-    if (!updateprofile) return res.status(404).json({ message: "User not found" });
+    if (!updateprofile) return res.status(409).json({ message: "Profile changed. Reload and try again" });
     res.status(200).json({ data: updateprofile });
   } catch (error) {
     console.log(error);

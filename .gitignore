@@ -10,6 +10,10 @@ node_modules/
 
 # testing
 /coverage
+/backend/tests/auth.test.mjs
+/backend/tests/verification.test.mjs
+/backend/tests/password.test.mjs
+/backend/tests/profile-phone.test.mjs
 
 # next.js
 /.next/

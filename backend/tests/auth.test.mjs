@@ -1,4 +1,4 @@
-import test, { before, after } from 'node:test';
+import test, { before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import jwt from 'jsonwebtoken';
 import auth from '../dist/middleware/auth.js';
@@ -17,6 +17,7 @@ const answerid = '507f1f77bcf86cd799439013';
 const secret = 'test-secret-only';
 const originalSecret = process.env.JWT_SECRET;
 before(() => { process.env.JWT_SECRET = secret; });
+beforeEach(t => { t.mock.method(User, 'findById', () => ({ select: async () => ({ tokenVersion: 0, isSuspended: false }) })); });
 after(() => {
   if (originalSecret === undefined) delete process.env.JWT_SECRET;
   else process.env.JWT_SECRET = originalSecret;
@@ -34,12 +35,12 @@ async function protectedRequest(handler, { id = owner, body = {}, userid = owner
   const req = { params: { id }, body, headers: { authorization: `Bearer ${jwt.sign({ id: userid }, secret)}` } };
   const res = response();
   let allowed = false;
-  auth(req, res, () => { allowed = true; });
+  await auth(req, res, () => { allowed = true; });
   if (allowed) await handler(req, res);
   return res;
 }
 
-test('missing, malformed, invalid, expired and wrong-algorithm tokens return 401', () => {
+test('missing, malformed, invalid, expired and wrong-algorithm tokens return 401', async () => {
   const tokens = [undefined, '', 'Basic abc', 'Bearer', 'Bearer invalid',
     `Bearer ${jwt.sign({ id: owner }, 'wrong-secret')}`,
     `Bearer ${jwt.sign({ id: owner }, secret, { expiresIn: -1 })}`,
@@ -49,26 +50,26 @@ test('missing, malformed, invalid, expired and wrong-algorithm tokens return 401
   for (const authorization of tokens) {
     const res = response();
     let called = false;
-    auth({ headers: { authorization } }, res, () => { called = true; });
+    await auth({ headers: { authorization } }, res, () => { called = true; });
     assert.equal(res.statusCode, 401);
     assert.equal(called, false);
     assert(res.body.message);
   }
 });
 
-test('valid token sets verified userid and calls next once', () => {
+test('valid token sets verified userid and calls next once', async () => {
   const req = { headers: { authorization: `Bearer ${jwt.sign({ id: owner }, secret)}` }, body: { userid: other } };
   let count = 0;
-  auth(req, response(), () => { count++; });
+  await auth(req, response(), () => { count++; });
   assert.equal(req.userid, owner);
   assert.equal(count, 1);
 });
 
-test('missing server secret rejects authentication', () => {
+test('missing server secret rejects authentication', async () => {
   delete process.env.JWT_SECRET;
   try {
     const res = response();
-    auth({ headers: { authorization: 'Bearer token' } }, res, () => assert.fail('must not continue'));
+    await auth({ headers: { authorization: 'Bearer token' } }, res, () => assert.fail('must not continue'));
     assert.equal(res.statusCode, 500);
   } finally { process.env.JWT_SECRET = secret; }
 });
@@ -78,7 +79,7 @@ test('all write routes use auth and read/login/signup routes stay public', () =>
     for (const layer of router.stack) {
       const route = layer.route;
       if (!route) continue;
-      const publicRoute = route.methods.get || ['/login', '/signup'].includes(route.path);
+      const publicRoute = (route.methods.get && route.path !== '/me') || ['/login', '/signup', '/forgot-password', '/reset-password'].includes(route.path);
       assert.equal(route.stack.some(handler => handler.handle === auth), !publicRoute, route.path);
     }
   }
