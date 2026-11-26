@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Bookmark, ChevronDown, ChevronUp, History } from "lucide-react";
+import { Check, Bookmark, ChevronDown, ChevronUp, History } from "lucide-react";
 import { use, useEffect, useState } from "react";
 import axiosInstance from "@/lib/axiosinstance";
 import { useAuth } from "@/lib/AuthContext";
@@ -10,6 +10,7 @@ import { toast } from "react-toastify";
 interface Answer {
   _id: string;
   answerbody?: string;
+  accepted?: boolean;
   useranswer?: string;
   userId?: string;
   answeredOn?: string;
@@ -38,6 +39,22 @@ export default function QuestionsPage({ params }: { params: Promise<{ id: string
   const [answerText, setAnswerText] = useState("");
   const [posting, setPosting] = useState(false);
   const [deleting, setDeleting] = useState("");
+  const [accepting, setAccepting] = useState(false);
+
+  async function acceptAnswer(answer: Answer) {
+    if (accepting) return;
+    setAccepting(true);
+    try {
+      const res = await axiosInstance.patch<{ data: Question }>(`/answer/accept/${id}`, {
+        answerid: answer._id, accepted: !answer.accepted,
+      });
+      setQuestion(res.data.data);
+    } catch {
+      toast.error("Could not update accepted answer. Please try again.");
+    } finally {
+      setAccepting(false);
+    }
+  }
 
   async function postAnswer() {
     const token = localStorage.getItem("token");
@@ -147,11 +164,11 @@ export default function QuestionsPage({ params }: { params: Promise<{ id: string
       <article className="flex items-start gap-4 sm:gap-6">
         {/* Question votes */}
         <div className="flex w-12 shrink-0 flex-col items-center gap-3">
-          <button type="button" aria-label="Upvote" aria-pressed={question.upvote?.includes(user?._id) ?? false} disabled={voting || posting || Boolean(deleting)} onClick={() => vote("upvote")} className="flex size-12 items-center justify-center rounded-full border border-gray-300 hover:bg-orange-50 aria-pressed:bg-orange-100 aria-pressed:text-orange-600 disabled:opacity-50">
+          <button type="button" aria-label="Upvote" aria-pressed={question.upvote?.includes(user?._id) ?? false} disabled={voting || posting || Boolean(deleting) || accepting} onClick={() => vote("upvote")} className="flex size-12 items-center justify-center rounded-full border border-gray-300 hover:bg-orange-50 aria-pressed:bg-orange-100 aria-pressed:text-orange-600 disabled:opacity-50">
             <ChevronUp size={28} />
           </button>
           <span className="text-xl font-semibold">{(question.upvote?.length ?? 0) - (question.downvote?.length ?? 0)}</span>
-          <button type="button" aria-label="Downvote" aria-pressed={question.downvote?.includes(user?._id) ?? false} disabled={voting || posting || Boolean(deleting)} onClick={() => vote("downvote")} className="flex size-12 items-center justify-center rounded-full border border-gray-300 hover:bg-orange-50 aria-pressed:bg-orange-100 aria-pressed:text-orange-600 disabled:opacity-50">
+          <button type="button" aria-label="Downvote" aria-pressed={question.downvote?.includes(user?._id) ?? false} disabled={voting || posting || Boolean(deleting) || accepting} onClick={() => vote("downvote")} className="flex size-12 items-center justify-center rounded-full border border-gray-300 hover:bg-orange-50 aria-pressed:bg-orange-100 aria-pressed:text-orange-600 disabled:opacity-50">
             <ChevronDown size={28} />
           </button>
           <Bookmark size={20} className="mt-1 text-gray-500" aria-label="Bookmark" />
@@ -197,7 +214,7 @@ export default function QuestionsPage({ params }: { params: Promise<{ id: string
             </div>
             <div className="space-y-6">
               {answers.map((answer) => (
-                <AnswerCard key={answer._id} answer={answer} canDelete={Boolean(user?._id && user._id === answer.userId)} deleting={deleting === answer._id} disabled={Boolean(deleting) || posting || voting} onDelete={() => deleteAnswer(answer._id)} />
+                <AnswerCard key={answer._id} answer={answer} canDelete={Boolean(user?._id && user._id === answer.userId)} deleting={deleting === answer._id} disabled={Boolean(deleting) || posting || voting || accepting} canAccept={Boolean(user?._id && user._id === question.userID)} onAccept={() => acceptAnswer(answer)} onDelete={() => deleteAnswer(answer._id)} />
               ))}
             </div>
           </div>
@@ -218,7 +235,7 @@ export default function QuestionsPage({ params }: { params: Promise<{ id: string
               className="w-full rounded-sm border border-gray-300 p-3 text-sm outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
             />
             {!user && <p className="mt-2 text-xs text-gray-500"><Link href="/auth" className="text-[#0074CC]">Log in</Link> to post an answer.</p>}
-            <button type="submit" disabled={posting || voting || Boolean(deleting) || !answerText.trim() || !user} className="mt-4 rounded-sm bg-[#1A75CF] p-3 text-xs text-white disabled:cursor-not-allowed disabled:opacity-50">
+            <button type="submit" disabled={posting || voting || Boolean(deleting) || accepting || !answerText.trim() || !user} className="mt-4 rounded-sm bg-[#1A75CF] p-3 text-xs text-white disabled:cursor-not-allowed disabled:opacity-50">
               {posting ? "Posting..." : "Post Your Answer"}
             </button>
           </form>
@@ -228,13 +245,15 @@ export default function QuestionsPage({ params }: { params: Promise<{ id: string
   );
 }
 
-function AnswerCard({ answer, canDelete, deleting, disabled, onDelete }: { answer: Answer; canDelete: boolean; deleting: boolean; disabled: boolean; onDelete: () => void }) {
+function AnswerCard({ answer, canDelete, deleting, disabled, onDelete, canAccept, onAccept }: { answer: Answer; canDelete: boolean; deleting: boolean; disabled: boolean; onDelete: () => void; canAccept: boolean; onAccept: () => void }) {
   return <div className="rounded-md border border-gray-200 p-4">
+    {answer.accepted && <p className="mb-3 flex items-center gap-1 text-sm font-semibold text-green-700"><Check size={20} /> Accepted answer</p>}
     <PostBody body={answer.answerbody ?? ""} />
     <div className="mt-6 flex flex-wrap items-end justify-between gap-4 text-xs">
       <div className="flex gap-3 text-gray-500">
         <button type="button" className="hover:text-gray-800">Share</button>
         <button type="button" className="hover:text-gray-800">Flag</button>
+        {canAccept && <button type="button" disabled={disabled} onClick={onAccept} className="text-green-700 hover:underline disabled:opacity-50">{answer.accepted ? "Undo acceptance" : "Accept answer"}</button>}
         {canDelete && <button type="button" disabled={disabled} onClick={onDelete} className="text-red-600 hover:underline disabled:opacity-50">{deleting ? "Deleting..." : "Delete"}</button>}
       </div>
       <div className="w-48 rounded-sm bg-[#edf5fd] p-2">
