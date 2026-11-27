@@ -1,4 +1,5 @@
-import { Bot, BuildingComplex, House, MessageSquareIcon, Newspaper, Tags, UsersRound } from "lucide-react"
+import Link from "next/link";
+import { Bookmark, Bot, BuildingComplex, House, MessageSquareIcon, Newspaper, Tags, UsersRound } from "lucide-react"
 
 export const LeftSidebar = () => {
   return (
@@ -26,6 +27,11 @@ export const LeftSidebar = () => {
         </li>
         <li className="flex items-center gap-2 cursor-pointer pl-2 pr-4 py-2 w-full rounded-l-sm hover:bg-gray-200">
           <BuildingComplex className="size-[18px]" />Companies
+        </li>
+        <li>
+          <Link href="/bookmarks" className="flex items-center gap-2 py-2 pl-2 pr-4 rounded-l-sm hover:bg-gray-200">
+            <Bookmark className="size-[18px]" />Bookmarks
+          </Link>
         </li>
       </ul>
     </div>

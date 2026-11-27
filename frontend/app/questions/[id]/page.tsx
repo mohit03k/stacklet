@@ -40,6 +40,35 @@ export default function QuestionsPage({ params }: { params: Promise<{ id: string
   const [posting, setPosting] = useState(false);
   const [deleting, setDeleting] = useState("");
   const [accepting, setAccepting] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [bookmarkLoading, setBookmarkLoading] = useState(false);
+  const [bookmarkFor, setBookmarkFor] = useState("");
+  const bookmarkReady = bookmarkFor === `${user?._id}:${id}`;
+
+  useEffect(() => {
+    let active = true;
+    if (!user?._id) return;
+    axiosInstance.get<{ data: Question[] }>("/question/bookmarks")
+      .then((res) => {
+        if (active) { setSaved(res.data.data.some((item) => item._id === id)); setBookmarkFor(`${user._id}:${id}`); }
+      })
+      .catch(() => { if (active) toast.error("Could not load bookmark status. Reload to try again."); });
+    return () => { active = false; };
+  }, [id, user?._id]);
+
+  async function bookmark() {
+    if (!user) return toast.info("Please log in to bookmark questions.");
+    if (!bookmarkReady || bookmarkLoading) return;
+    setBookmarkLoading(true);
+    try {
+      const res = await axiosInstance.patch<{ saved: boolean }>(`/question/bookmark/${id}`, { saved: !saved });
+      setSaved(res.data.saved);
+    } catch {
+      toast.error("Could not update bookmark. Please try again.");
+    } finally {
+      setBookmarkLoading(false);
+    }
+  }
 
   async function acceptAnswer(answer: Answer) {
     if (accepting) return;
@@ -171,7 +200,9 @@ export default function QuestionsPage({ params }: { params: Promise<{ id: string
           <button type="button" aria-label="Downvote" aria-pressed={question.downvote?.includes(user?._id) ?? false} disabled={voting || posting || Boolean(deleting) || accepting} onClick={() => vote("downvote")} className="flex size-12 items-center justify-center rounded-full border border-gray-300 hover:bg-orange-50 aria-pressed:bg-orange-100 aria-pressed:text-orange-600 disabled:opacity-50">
             <ChevronDown size={28} />
           </button>
-          <Bookmark size={20} className="mt-1 text-gray-500" aria-label="Bookmark" />
+          <button type="button" onClick={bookmark} disabled={bookmarkLoading || Boolean(user && !bookmarkReady)} aria-label={saved && user && bookmarkReady ? "Remove bookmark" : "Bookmark question"} aria-pressed={Boolean(saved && user && bookmarkReady)} className="mt-1 text-gray-500 aria-pressed:text-orange-500 disabled:opacity-50">
+            <Bookmark size={20} fill={saved && user && bookmarkReady ? "currentColor" : "none"} />
+          </button>
           <History size={20} className="text-gray-500" aria-label="Post history" />
         </div>
 

@@ -5,6 +5,7 @@ const userSchema = new mongoose.Schema({
   email: { type: String, required: true },
   password: { type: String, required: true },
   tokenVersion: { type: Number, default: 0 },
+  bookmarks: { type: [String], default: [] },
   about: { type: String },
   tags: { type: [String] },
   joinDate: { type: Date, default: Date.now() },

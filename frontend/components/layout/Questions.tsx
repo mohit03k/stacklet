@@ -7,7 +7,7 @@ import axiosInstance from "@/lib/axiosinstance";
 
 const DefaultFilter = ["Newest", "Active", "Bountied", "Unanswered", "More"]
 
-interface Question {
+export interface Question {
   _id: string;
   questionTitle: string;
   questionBody: string;
@@ -19,7 +19,7 @@ interface Question {
   askedon?: string;
 }
 
-function QuestionCard({ question }: { question: Question }) {
+export function QuestionCard({ question }: { question: Question }) {
   const router = useRouter();
   return (
     <div className="flex flex-col gap-2 border-b border-gray-200 px-2 py-4 sm:flex-row sm:gap-3">
