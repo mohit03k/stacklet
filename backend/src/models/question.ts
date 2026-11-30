@@ -14,6 +14,7 @@ const questionSchema = new mongoose.Schema({
     {
       answerbody: String,
       accepted: { type: Boolean, default: false },
+      acceptanceRewarded: { type: Boolean, default: false },
       useranswer: String, // id of user answered
       userId: String,
       answeredOn: { type: Date, default: Date.now() }

@@ -1,3 +1,4 @@
+import reputation from "../models/reputation.js";
 import type { Request, Response } from "express"
 import user from "../models/auth.js"
 import bcrypt from "bcryptjs"
@@ -65,7 +66,7 @@ export const Login = async (req: Request, res: Response) => {
 // not jwt required
 export const getAllUsers = async (req: Request, res: Response) => {
   try {
-    const alluser = await user.find().select("name about tags joinDate");
+    const alluser = await user.find().select("name about tags joinDate reputation");
     res.status(200).json({ data: alluser });
   } catch (error) {
     res.status(500).json("something went wrong while getting all users");
@@ -91,9 +92,10 @@ export const getUser = async (req: Request, res: Response) => {
   }
 
   try {
-    const profile = await user.findById(id).select("name about tags joinDate");
+    const profile = await user.findById(id).select("name about tags joinDate reputation");
     if (!profile) return res.status(404).json({ message: "User not found" });
-    res.status(200).json({ data: profile });
+    const history = await reputation.find({ userId: id }).sort({ createdAt: -1 }).limit(50).select("points reason questionId createdAt");
+    res.status(200).json({ data: { ...profile.toObject(), reputationHistory: history } });
   } catch {
     res.status(500).json({ message: "Could not load user" });
   }
@@ -129,7 +131,7 @@ export const updateprofile = async (req: Request, res: Response) => {
       { _id, phone: account.phone ?? null },
       { $set: fields },
       { new: true }
-    ).select("name about tags joinDate");
+    ).select("name about tags joinDate reputation");
     if (!updateprofile) return res.status(409).json({ message: "Profile changed. Reload and try again" });
     res.status(200).json({ data: updateprofile });
   } catch (error) {

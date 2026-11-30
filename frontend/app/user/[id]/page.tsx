@@ -12,6 +12,8 @@ interface User {
   about?: string;
   tags?: string[];
   joinDate?: string;
+  reputation?: number;
+  reputationHistory?: { _id: string; points: number; reason: string; createdAt: string }[];
 }
 
 export default function UserPage({ params }: { params: Promise<{ id: string }> }) {
@@ -71,6 +73,7 @@ export default function UserPage({ params }: { params: Promise<{ id: string }> }
         </div>
         <div>
           <h1 className="mb-3 text-3xl font-normal sm:text-4xl">{user.name}</h1>
+          <p className="mb-2 text-sm font-semibold text-gray-600">{user.reputation ?? 0} reputation</p>
           <div className="min-h-10 text-[13px] text-gray-500">
             {user.joinDate && (
               <span className="flex items-center gap-1">
@@ -121,6 +124,19 @@ export default function UserPage({ params }: { params: Promise<{ id: string }> }
         </section>
       </div>
 
+      <section className="mt-8">
+        <h2 className="mb-3 text-xl">Reputation activity</h2>
+        <p className="mb-3 text-xs text-gray-500">Latest 50 changes</p>
+        {!user.reputationHistory?.length && <p className="text-sm text-gray-500">No reputation activity yet.</p>}
+        {user.reputationHistory?.map((item) => (
+          <div key={item._id} className="flex flex-wrap items-center gap-3 border-b border-gray-200 py-3 text-sm">
+            <span className={item.points > 0 ? "font-semibold text-green-700" : "font-semibold text-red-600"}>{item.points > 0 ? "+" : ""}{item.points}</span>
+            <span>{item.reason}</span>
+            <span className="ml-auto text-xs text-gray-500">{new Date(item.createdAt).toLocaleDateString()}</span>
+          </div>
+        ))}
+      </section>
+
       {loggedInUser?._id === user._id && <div key={`${user._id}-${profileVersion}`}><EmailVerification /><EmailVerification channel="phone" /></div>}
 
       <dialog ref={dialog} onCancel={(event) => { if (saving) event.preventDefault(); }} className="m-auto max-h-[90vh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-lg border border-gray-200 bg-white p-6 text-gray-800 shadow-lg backdrop:bg-black/40">
@@ -134,7 +150,7 @@ export default function UserPage({ params }: { params: Promise<{ id: string }> }
             const res = await axiosInstance.patch<{ data: User }>(`/user/update/${id}`, {
               editForm: { ...form, name: form.name.trim() },
             });
-            setUser(res.data.data);
+            setUser((current) => ({ ...current, ...res.data.data }));
             setProfileVersion((version) => version + 1);
             dialog.current?.close();
           } catch (error) {
