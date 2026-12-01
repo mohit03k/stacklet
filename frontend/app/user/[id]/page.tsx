@@ -3,6 +3,7 @@
 import { CalendarDays } from "lucide-react";
 import { use, useEffect, useRef, useState } from "react";
 import axiosInstance from "@/lib/axiosinstance";
+import ProfileCompletion from "@/components/ProfileCompletion";
 import EmailVerification from "@/components/EmailVerification";
 import { useAuth } from "@/lib/AuthContext";
 
@@ -57,7 +58,7 @@ export default function UserPage({ params }: { params: Promise<{ id: string }> }
     };
     fetchUser();
     return () => { active = false; };
-  }, [id]);
+  }, [id, profileVersion]);
 
   if (loading) return <p className="py-10 text-center text-gray-500">Loading profile...</p>;
   if (error || !user) return <p className="py-10 text-center text-gray-500">{error || "User not found."}</p>;
@@ -137,7 +138,7 @@ export default function UserPage({ params }: { params: Promise<{ id: string }> }
         ))}
       </section>
 
-      {loggedInUser?._id === user._id && <div key={`${user._id}-${profileVersion}`}><EmailVerification /><EmailVerification channel="phone" /></div>}
+      {loggedInUser?._id === user._id && <div key={`${user._id}-${profileVersion}`}><ProfileCompletion /><EmailVerification onVerified={() => setProfileVersion((version) => version + 1)} /><EmailVerification channel="phone" onVerified={() => setProfileVersion((version) => version + 1)} /></div>}
 
       <dialog ref={dialog} onCancel={(event) => { if (saving) event.preventDefault(); }} className="m-auto max-h-[90vh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-lg border border-gray-200 bg-white p-6 text-gray-800 shadow-lg backdrop:bg-black/40">
         <h2 className="mb-5 text-xl">Edit profile</h2>

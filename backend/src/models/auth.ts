@@ -6,6 +6,7 @@ const userSchema = new mongoose.Schema({
   password: { type: String, required: true },
   tokenVersion: { type: Number, default: 0 },
   bookmarks: { type: [String], default: [] },
+  profileBonusAwarded: { type: Boolean, default: false },
   reputation: { type: Number, default: 0 },
   about: { type: String },
   tags: { type: [String] },

@@ -15,7 +15,7 @@ function errorMessage(error: unknown) {
   return response?.data?.message || "Something went wrong. Please try again.";
 }
 
-export default function EmailVerification({ channel = "email" }: { channel?: "email" | "phone" }) {
+export default function EmailVerification({ channel = "email", onVerified }: { channel?: "email" | "phone"; onVerified?: () => void }) {
   const [account, setAccount] = useState<Account | null>(null);
   const [code, setCode] = useState("");
   const [sent, setSent] = useState(false);
@@ -66,6 +66,7 @@ export default function EmailVerification({ channel = "email" }: { channel?: "em
       setAccount(res.data.data);
       setSent(false);
       setMessage(`${channel === "email" ? "Email" : "Phone"} verified successfully.`);
+      onVerified?.();
     } catch (error) {
       setError(errorMessage(error));
     } finally {

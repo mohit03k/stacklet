@@ -1,3 +1,4 @@
+import { awardProfileBonus } from "../utils/profileBonus.js";
 import reputation from "../models/reputation.js";
 import type { Request, Response } from "express"
 import user from "../models/auth.js"
@@ -77,7 +78,7 @@ export const getAllUsers = async (req: Request, res: Response) => {
 // Public user profile
 export const getMe = async (req: Request, res: Response) => {
   try {
-    const account = await user.findById(req.userid).select("name email phone emailVerified phoneVerified preferredLanguage");
+    const account = await user.findById(req.userid).select("name about tags email phone emailVerified phoneVerified preferredLanguage profileBonusAwarded reputation");
     if (!account) return res.status(404).json({ message: "User not found" });
     res.status(200).json({ data: account });
   } catch {
@@ -133,7 +134,9 @@ export const updateprofile = async (req: Request, res: Response) => {
       { new: true }
     ).select("name about tags joinDate reputation");
     if (!updateprofile) return res.status(409).json({ message: "Profile changed. Reload and try again" });
-    res.status(200).json({ data: updateprofile });
+    await awardProfileBonus(req.userid);
+    const profile = await user.findById(_id).select("name about tags joinDate reputation");
+    res.status(200).json({ data: profile });
   } catch (error) {
     console.log(error);
     res.status(500).json("something went wrong while updating profile");
@@ -253,6 +256,7 @@ export const verificationVerify = async (req: Request, res: Response) => {
     const verifiedField = channel === "email" ? "emailVerified" : "phoneVerified";
     const result = await user.updateOne({ _id: req.userid, [contactField]: target }, { $set: { [verifiedField]: true } });
     if (!result.matchedCount) return res.status(409).json({ message: "Contact changed. Request a new code" });
+    await awardProfileBonus(req.userid);
     res.status(200).json({ message: `${channel} verified successfully` });
   } catch {
     res.status(500).json({ message: "Could not verify code. Request a new code and try again" });
