@@ -13,6 +13,9 @@ const questionSchema = new mongoose.Schema({
   answer: [
     {
       answerbody: String,
+      upvote: { type: [String], default: [] },
+      downvote: { type: [String], default: [] },
+      upvoteBonusAwarded: { type: Boolean, default: false },
       accepted: { type: Boolean, default: false },
       acceptanceRewarded: { type: Boolean, default: false },
       useranswer: String, // id of user answered

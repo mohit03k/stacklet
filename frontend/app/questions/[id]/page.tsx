@@ -11,6 +11,8 @@ interface Answer {
   _id: string;
   answerbody?: string;
   accepted?: boolean;
+  upvote?: string[];
+  downvote?: string[];
   useranswer?: string;
   userId?: string;
   answeredOn?: string;
@@ -36,6 +38,20 @@ export default function QuestionsPage({ params }: { params: Promise<{ id: string
   const [error, setError] = useState("");
   const { user } = useAuth();
   const [voting, setVoting] = useState(false);
+
+  async function voteAnswer(answerid: string, value: "upvote" | "downvote") {
+    if (!user) return toast.info("Please log in to vote.");
+    if (voting) return;
+    setVoting(true);
+    try {
+      const res = await axiosInstance.patch<{ data: Question }>(`/answer/vote/${id}`, { answerid, value });
+      setQuestion(res.data.data);
+    } catch (error) {
+      toast.error((error as { response?: { data?: { message?: string } } })?.response?.data?.message || "Could not save answer vote.");
+    } finally {
+      setVoting(false);
+    }
+  }
   const [answerText, setAnswerText] = useState("");
   const [posting, setPosting] = useState(false);
   const [deleting, setDeleting] = useState("");
@@ -245,7 +261,7 @@ export default function QuestionsPage({ params }: { params: Promise<{ id: string
             </div>
             <div className="space-y-6">
               {answers.map((answer) => (
-                <AnswerCard key={answer._id} answer={answer} canDelete={Boolean(user?._id && user._id === answer.userId)} deleting={deleting === answer._id} disabled={Boolean(deleting) || posting || voting || accepting} canAccept={Boolean(user?._id && user._id === question.userID)} onAccept={() => acceptAnswer(answer)} onDelete={() => deleteAnswer(answer._id)} />
+                <AnswerCard key={answer._id} answer={answer} voterId={user?._id} onVote={(value) => voteAnswer(answer._id, value)} canDelete={Boolean(user?._id && user._id === answer.userId)} deleting={deleting === answer._id} disabled={Boolean(deleting) || posting || voting || accepting} canAccept={Boolean(user?._id && user._id === question.userID)} onAccept={() => acceptAnswer(answer)} onDelete={() => deleteAnswer(answer._id)} />
               ))}
             </div>
           </div>
@@ -276,8 +292,13 @@ export default function QuestionsPage({ params }: { params: Promise<{ id: string
   );
 }
 
-function AnswerCard({ answer, canDelete, deleting, disabled, onDelete, canAccept, onAccept }: { answer: Answer; canDelete: boolean; deleting: boolean; disabled: boolean; onDelete: () => void; canAccept: boolean; onAccept: () => void }) {
+function AnswerCard({ answer, canDelete, deleting, disabled, onDelete, canAccept, onAccept, voterId, onVote }: { voterId?: string; onVote: (value: "upvote" | "downvote") => void; answer: Answer; canDelete: boolean; deleting: boolean; disabled: boolean; onDelete: () => void; canAccept: boolean; onAccept: () => void }) {
   return <div className="rounded-md border border-gray-200 p-4">
+    <div className="mb-3 flex items-center gap-3 text-sm">
+      <button type="button" aria-label="Upvote answer" aria-pressed={Boolean(voterId && answer.upvote?.includes(voterId))} disabled={disabled || Boolean(voterId && voterId === answer.userId)} onClick={() => onVote("upvote")} className="rounded-full border border-gray-300 p-1 aria-pressed:bg-orange-100 aria-pressed:text-orange-600 disabled:opacity-50"><ChevronUp size={22} /></button>
+      <span>{(answer.upvote?.length ?? 0) - (answer.downvote?.length ?? 0)}</span>
+      <button type="button" aria-label="Downvote answer" aria-pressed={Boolean(voterId && answer.downvote?.includes(voterId))} disabled={disabled || Boolean(voterId && voterId === answer.userId)} onClick={() => onVote("downvote")} className="rounded-full border border-gray-300 p-1 aria-pressed:bg-orange-100 aria-pressed:text-orange-600 disabled:opacity-50"><ChevronDown size={22} /></button>
+    </div>
     {answer.accepted && <p className="mb-3 flex items-center gap-1 text-sm font-semibold text-green-700"><Check size={20} /> Accepted answer</p>}
     <PostBody body={answer.answerbody ?? ""} />
     <div className="mt-6 flex flex-wrap items-end justify-between gap-4 text-xs">
